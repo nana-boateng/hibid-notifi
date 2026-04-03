@@ -1,0 +1,24 @@
+{
+  "name": "hibid",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun run index.ts",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.10"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "overrides": {
+    "basic-ftp": "5.2.0"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "^2.13.0",
+    "puppeteer": "^24.39.0"
+  }
+}

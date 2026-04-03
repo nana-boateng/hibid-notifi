@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HiBid Bargain Radar</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">Ontario Auction Intelligence</p>
+        <h1>HiBid Bargain Radar</h1>
+        <p class="subtitle">
+          Paste product links from any retailer (Amazon, Best Buy, Walmart, etc.),
+          auto-generate keywords, and get ntfy alerts when a matching HiBid lot drops
+          below 70% of reference price with less than 1 hour left.
+        </p>
+      </header>
+
+      <section class="card">
+        <h2>Add Watch</h2>
+
+        <!-- Step 1: URLs -->
+        <div id="step-urls">
+          <label>
+            Product URLs (one per line &mdash; add multiple for better keywords)
+            <textarea
+              id="url-input"
+              rows="3"
+              placeholder="https://www.amazon.ca/dp/B0...&#10;https://www.bestbuy.ca/en-ca/product/..."
+            ></textarea>
+          </label>
+
+          <label>
+            Amazon ASIN (optional &mdash; enter if you know it)
+            <input id="manual-asin" type="text" maxlength="10" placeholder="B09V3KXJPB" />
+          </label>
+
+          <button id="analyze-btn" type="button">Analyze</button>
+          <p id="analyze-status" class="status"></p>
+
+          <hr class="divider" />
+          <h3>Add Direct HiBid Listing</h3>
+          <label>
+            HiBid lot URL
+            <input
+              id="direct-hibid-url"
+              type="url"
+              placeholder="https://ontario.hibid.com/lot/123456789/..."
+            />
+          </label>
+          <div class="row">
+            <label class="grow">
+              Custom title (optional)
+              <input id="direct-hibid-title" type="text" placeholder="Leave blank to auto-detect" />
+            </label>
+            <label>
+              Reference price (optional)
+              <input id="direct-hibid-price" type="number" min="0" step="0.01" placeholder="299.99" />
+            </label>
+          </div>
+          <button id="add-direct-btn" type="button">Add listing directly</button>
+          <p id="add-direct-status" class="status"></p>
+        </div>
+
+        <!-- Step 2: Review & confirm -->
+        <div id="step-review" class="hidden">
+          <div id="url-details"></div>
+
+          <div id="manual-banner" class="banner hidden">
+            Some URLs could not be resolved automatically.
+            Fill in the fields below manually.
+          </div>
+
+          <div class="review-grid">
+            <label class="grow">
+              Title
+              <input id="review-title" type="text" placeholder="Product name" />
+            </label>
+
+            <label>
+              Reference price ($)
+              <input id="review-price" type="number" min="0" step="0.01" placeholder="149.99" />
+            </label>
+
+            <label>
+              Price source
+              <input id="review-price-source" type="text" readonly />
+            </label>
+          </div>
+
+          <label>
+            Keywords (edit, remove, or add &mdash; comma-separated)
+            <input id="review-keywords" type="text" placeholder="ninja air fryer, af101" />
+          </label>
+
+          <label>
+            Source URLs
+            <textarea id="review-urls" rows="2" readonly></textarea>
+          </label>
+
+          <label>
+            Direct HiBid links (optional, one per line)
+            <textarea
+              id="review-hibid-urls"
+              rows="2"
+              placeholder="https://ontario.hibid.com/lot/123456789/..."
+            ></textarea>
+          </label>
+
+          <div class="row">
+            <button id="save-btn" type="button">Save watch</button>
+            <button id="back-btn" type="button" class="ghost">Back</button>
+          </div>
+          <p id="save-status" class="status"></p>
+        </div>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="card-head">
+            <h2>Watches</h2>
+            <button id="refresh-btn" class="ghost">Refresh</button>
+          </div>
+          <div id="watches" class="list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Recent Matches</h2>
+            <button id="scan-btn">Run scan now</button>
+          </div>
+          <div id="run-status" class="status"></div>
+          <div id="matches" class="list"></div>
+        </article>
+      </section>
+
+      <section class="card">
+        <h2>ntfy Settings</h2>
+        <form id="ntfy-form" class="ntfy-form">
+          <label>
+            Server URL
+            <input id="ntfy-server" type="url" required placeholder="https://ntfy.sh" />
+          </label>
+          <label>
+            Topic
+            <input id="ntfy-topic" type="text" required placeholder="hibid-alerts" />
+          </label>
+          <label>
+            Token (optional)
+            <input id="ntfy-token" type="text" placeholder="Bearer token" />
+          </label>
+          <button type="submit">Save ntfy settings</button>
+        </form>
+        <p id="ntfy-status" class="status"></p>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
