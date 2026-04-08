@@ -12,9 +12,10 @@
         <p class="eyebrow">Ontario Auction Intelligence</p>
         <h1>HiBid Bargain Radar</h1>
         <p class="subtitle">
-          Paste product links from any retailer (Amazon, Best Buy, Walmart, etc.),
-          auto-generate keywords, and get ntfy alerts when a matching HiBid lot drops
-          below 70% of reference price with less than 1 hour left.
+          Documented rewrite of a listing-driven Ontario HiBid assistant: post a
+          listing, classify whether it is already a good deal, keep searching when
+          it is not, surface browse-only opportunities, and notify on a one-hour /
+          15-minute ramp when a target is worth watching.
         </p>
       </header>
 
@@ -56,8 +57,12 @@
               <input id="direct-hibid-title" type="text" placeholder="Leave blank to auto-detect" />
             </label>
             <label>
-              Reference price (optional)
+              MSRP / reference price (required)
               <input id="direct-hibid-price" type="number" min="0" step="0.01" placeholder="299.99" />
+            </label>
+            <label>
+              Threshold % (optional)
+              <input id="direct-hibid-threshold" type="number" min="1" max="100" step="1" placeholder="70" />
             </label>
           </div>
           <button id="add-direct-btn" type="button">Add listing directly</button>
@@ -80,8 +85,13 @@
             </label>
 
             <label>
-              Reference price ($)
+              MSRP / reference price ($)
               <input id="review-price" type="number" min="0" step="0.01" placeholder="149.99" />
+            </label>
+
+            <label>
+              Threshold % (optional)
+              <input id="review-threshold" type="number" min="1" max="100" step="1" placeholder="70" />
             </label>
 
             <label>
@@ -120,7 +130,7 @@
       <section class="grid">
         <article class="card">
           <div class="card-head">
-            <h2>Watches</h2>
+            <h2>Tracked deals &amp; watchlist queue</h2>
             <button id="refresh-btn" class="ghost">Refresh</button>
           </div>
           <div id="watches" class="list"></div>
@@ -128,7 +138,7 @@
 
         <article class="card">
           <div class="card-head">
-            <h2>Recent Matches</h2>
+            <h2>Discover opportunities</h2>
             <button id="scan-btn">Run scan now</button>
           </div>
           <div id="run-status" class="status"></div>
@@ -154,6 +164,39 @@
           <button type="submit">Save ntfy settings</button>
         </form>
         <p id="ntfy-status" class="status"></p>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <div class="card-head">
+            <h2>Search decisions</h2>
+          </div>
+          <div id="search-decisions" class="list"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Recent notifications</h2>
+          </div>
+          <div id="notifications" class="list"></div>
+        </article>
+      </section>
+
+      <section class="card docs-card">
+        <h2>Rewrite Docs</h2>
+        <p class="docs-copy">
+          This repository is intentionally being built as a documented rewrite.
+          Use these linked docs to understand the target behavior, subsystem
+          boundaries, and mistakes/fixes recorded during the rebuild.
+        </p>
+        <div class="docs-links">
+          <a href="/README.md" target="_blank" rel="noopener noreferrer">Project README</a>
+          <a href="/SPEC.md" target="_blank" rel="noopener noreferrer">Behavior Spec</a>
+          <a href="/journey.md" target="_blank" rel="noopener noreferrer">Journey Journal</a>
+          <a href="/docs/README.md" target="_blank" rel="noopener noreferrer">Docs Index</a>
+          <a href="/docs/architecture.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+          <a href="/docs/rewrite-principles.md" target="_blank" rel="noopener noreferrer">Rewrite Principles</a>
+        </div>
       </section>
     </main>
 

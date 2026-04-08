@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Rewrite journal
+    url: https://github.com/nana-boateng/hibid-notifi/blob/main/journey.md
+    about: Read the rewrite history, decisions, mistakes, and fixes before opening broad architecture issues.

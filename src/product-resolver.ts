@@ -265,7 +265,7 @@ function extractBrandFromHtml(html: string): string | null {
   return null;
 }
 
-function extractModelFromTitle(title: string): string | null {
+export function extractModelFromTitle(title: string): string | null {
   const modelPatterns = [
     /\b([A-Z]{1,4}\d{2,}[A-Z0-9-]*)\b/,
     /\b([A-Z]{2,}-[A-Z0-9]+)\b/,
@@ -280,6 +280,12 @@ function extractModelFromTitle(title: string): string | null {
   }
 
   return null;
+}
+
+export function extractMatchTokensFromTitle(title: string): string[] {
+  return tokenize(title)
+    .filter(isUsefulToken)
+    .map((token) => token.toLowerCase());
 }
 
 /* ── URL resolution ── */
@@ -465,6 +471,26 @@ export function generateKeywords(resolved: ResolvedUrl[]): string[] {
   }
 
   return keywords;
+}
+
+export function generateKeywordsFromTitle(title: string): string[] {
+  const trimmed = title.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  return generateKeywords([
+    {
+      url: 'https://example.com',
+      title: trimmed,
+      priceCents: null,
+      brand: null,
+      modelNumber: extractModelFromTitle(trimmed),
+      asin: null,
+      status: 'ok',
+      retailer: null,
+    },
+  ]);
 }
 
 /* ── main analysis entry point ── */

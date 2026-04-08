@@ -1,8 +1,8 @@
 import { loadConfig } from './config';
 import { AppDb } from './db';
 import { scrapeLotsByDirectUrls } from './hibid';
-import { analyzeUrls } from './product-resolver';
-import { ScanService } from './scanner';
+import { analyzeUrls, generateKeywordsFromTitle } from './product-resolver';
+import { isGoodDeal, ScanService } from './scanner';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -27,6 +27,12 @@ function securityHeaders(contentType: string): HeadersInit {
   };
 }
 
+function markdownFileResponse(path: string): Response {
+  return new Response(Bun.file(path), {
+    headers: securityHeaders('text/markdown; charset=utf-8'),
+  });
+}
+
 async function parseJson(req: Request): Promise<Record<string, unknown>> {
   try {
     const body = await req.json();
@@ -48,6 +54,27 @@ function parseMoney(input: unknown): number | null {
     return null;
   }
   return value;
+}
+
+function parseBargainThreshold(input: unknown): number | null {
+  if (input === null || input === undefined || input === '') {
+    return null;
+  }
+
+  const raw = Number(input);
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return null;
+  }
+
+  if (raw <= 1) {
+    return raw;
+  }
+
+  if (raw <= 100) {
+    return raw / 100;
+  }
+
+  return null;
 }
 
 function parseKeywords(input: unknown): string[] {
@@ -97,7 +124,7 @@ export async function startApp(): Promise<void> {
 
   setInterval(() => {
     void runAndLog();
-  }, config.hourlyIntervalMs);
+  }, config.scanIntervalMs);
 
   void runAndLog();
 
@@ -117,6 +144,12 @@ export async function startApp(): Promise<void> {
         new Response(Bun.file('public/styles.css'), {
           headers: securityHeaders('text/css; charset=utf-8'),
         }),
+      '/README.md': () => markdownFileResponse('README.md'),
+      '/SPEC.md': () => markdownFileResponse('SPEC.md'),
+      '/journey.md': () => markdownFileResponse('journey.md'),
+      '/docs/README.md': () => markdownFileResponse('docs/README.md'),
+      '/docs/architecture.md': () => markdownFileResponse('docs/architecture.md'),
+      '/docs/rewrite-principles.md': () => markdownFileResponse('docs/rewrite-principles.md'),
       '/api/dashboard': () => json(db.getDashboardState()),
 
       '/api/analyze-urls': {
@@ -164,6 +197,7 @@ export async function startApp(): Promise<void> {
           const sourceUrls = parseStringArray(body.sourceUrls);
           const hibidUrls = parseStringArray(body.hibidUrls);
           const referencePriceCents = Math.round(Number(body.referencePriceCents ?? 0));
+          const bargainThreshold = parseBargainThreshold(body.bargainThreshold);
           const priceSource =
             body.priceSource === 'manual' || body.priceSource === 'auto'
               ? body.priceSource
@@ -184,6 +218,7 @@ export async function startApp(): Promise<void> {
               title,
               referencePriceCents,
               priceSource,
+              bargainThreshold,
               sourceUrls,
               hibidUrls,
               keywords,
@@ -208,9 +243,19 @@ export async function startApp(): Promise<void> {
               ? body.manualTitle.trim()
               : null;
           const manualReferencePrice = parseMoney(body.manualReferencePrice ?? null);
+          const bargainThreshold = parseBargainThreshold(body.bargainThreshold);
 
           if (!lotUrl || !isHibidLotUrl(lotUrl)) {
             return json({ error: 'Provide a valid HiBid lot URL' }, 400);
+          }
+          if (manualReferencePrice === null) {
+            return json(
+              {
+                error:
+                  'A manual reference price is currently required so the system can decide whether the posted listing is already a good deal.',
+              },
+              400,
+            );
           }
 
           let lot: Awaited<ReturnType<typeof scrapeLotsByDirectUrls>>[number] | null = null;
@@ -221,32 +266,40 @@ export async function startApp(): Promise<void> {
             console.warn('[direct-lot] scrape failed', error);
           }
 
-          const title = manualTitle || lot?.title || 'HiBid Listing';
-          const inferredReference =
-            manualReferencePrice !== null
-              ? Math.round(manualReferencePrice * 100)
-              : lot?.currentBidCents
-                ? Math.max(Math.round(lot.currentBidCents / config.bargainThreshold), lot.currentBidCents)
-                : null;
-
-          if (inferredReference === null || inferredReference <= 0) {
+          const title = manualTitle || lot?.title || null;
+          if (!title) {
             return json(
               {
                 error:
-                  'Could not infer a reference price from this lot. Provide a manual reference price.',
+                  'Could not determine a listing title. Provide a custom title or try again once the lot page is reachable.',
               },
               422,
             );
           }
 
+          const referencePriceCents = Math.round(manualReferencePrice * 100);
+          const isPostedDealGood =
+            lot !== null &&
+            isGoodDeal({
+              bidCents: lot.currentBidCents,
+              referencePriceCents,
+              bargainThreshold: bargainThreshold ?? config.bargainThreshold,
+            });
+          const resolvedLotUrl = lot?.url ?? lotUrl;
+
           try {
             const created = db.upsertWatch({
               title,
-              referencePriceCents: inferredReference,
-              priceSource: manualReferencePrice !== null ? 'manual' : 'auto',
+              referencePriceCents,
+              priceSource: 'manual',
+              bargainThreshold,
               sourceUrls: [],
-              hibidUrls: [lot?.url ?? lotUrl],
-              keywords: [],
+              hibidUrls: [resolvedLotUrl],
+              keywords: generateKeywordsFromTitle(title),
+              mode: isPostedDealGood ? 'watching' : 'searching',
+              postedLotUrl: resolvedLotUrl,
+              targetLotUrl: isPostedDealGood ? resolvedLotUrl : null,
+              lastSearchAtMs: null,
             });
 
             return json(created, 201);
@@ -272,6 +325,10 @@ export async function startApp(): Promise<void> {
           }
 
           const body = await parseJson(req);
+          const bargainThreshold =
+            body.bargainThreshold !== undefined
+              ? parseBargainThreshold(body.bargainThreshold)
+              : existing.bargainThreshold;
           const keywords =
             Array.isArray(body.keywords) && body.keywords.length > 0
               ? parseKeywords(body.keywords)
@@ -301,6 +358,7 @@ export async function startApp(): Promise<void> {
                 : existing.referencePriceCents,
             priceSource:
               parseMoney(body.referencePrice) !== null ? 'manual' : existing.priceSource,
+            bargainThreshold,
             sourceUrls,
             hibidUrls,
             keywords,
@@ -316,6 +374,32 @@ export async function startApp(): Promise<void> {
           }
           db.deleteWatch(id);
           return new Response(null, { status: 204 });
+        },
+      },
+
+      '/api/matches/:id/promote': {
+        POST: async (req) => {
+          const id = Number(req.params.id);
+          if (!Number.isFinite(id)) {
+            return json({ error: 'Invalid match id' }, 400);
+          }
+
+          const body = await parseJson(req);
+          const linkedWatchlist =
+            typeof body.linkedWatchlist === 'boolean' ? body.linkedWatchlist : true;
+
+          const promoted = db.promoteMatchToPrimary(id, linkedWatchlist);
+          if (!promoted) {
+            return json(
+              {
+                error:
+                  'Only qualifying discover opportunities can be promoted into active tracking.',
+              },
+              422,
+            );
+          }
+
+          return json(db.getDashboardState(), 200);
         },
       },
 

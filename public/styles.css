@@ -211,6 +211,34 @@ button.ghost {
   font-weight: 600;
 }
 
+.docs-card {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.docs-copy {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.docs-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.docs-links a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.docs-links a:hover,
+.docs-links a:focus-visible {
+  text-decoration: underline;
+}
+
 @media (max-width: 900px) {
   .grid,
   .ntfy-form {
