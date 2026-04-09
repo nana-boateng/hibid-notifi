@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   generateKeywords,
   extractAsinFromUrl,
+  generateKeywordsFromTitle,
   isValidAsin,
 } from '../src/product-resolver';
 import type { ResolvedUrl } from '../src/product-resolver';
@@ -179,5 +180,14 @@ describe('generateKeywords', () => {
 
     expect(keywords.some((kw) => kw.includes('af101'))).toBe(true);
     expect(keywords.some((kw) => kw.includes('ninja'))).toBe(true);
+  });
+});
+
+describe('generateKeywordsFromTitle', () => {
+  test('derives fallback keywords from a plain title', () => {
+    const keywords = generateKeywordsFromTitle('DeWalt DCF887 Impact Driver Kit');
+
+    expect(keywords.some((kw) => kw.includes('dcf887'))).toBe(true);
+    expect(keywords.some((kw) => kw.includes('impact'))).toBe(true);
   });
 });

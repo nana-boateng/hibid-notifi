@@ -264,4 +264,70 @@ describe('ScanService integration', () => {
     expect(secondary?.notificationPolicy).toBe('secondary_final');
     expect(notifications).toContain('HiBid backup deal ending soon');
   });
+
+  test('skips recovery search when the last search is still inside the configured interval', async () => {
+    const db = new AppDb(':memory:');
+    db.upsertWatch({
+      title: 'Pressure Washer',
+      referencePriceCents: 30000,
+      priceSource: 'manual',
+      sourceUrls: [],
+      hibidUrls: [],
+      keywords: ['washer'],
+      mode: 'searching',
+      lastSearchAtMs: Date.now(),
+    });
+
+    let searchCalls = 0;
+    const service = new ScanService(db, config, {
+      scrapeLotsByDirectUrls: async () => [],
+      scrapeLotsByKeywords: async () => {
+        searchCalls += 1;
+        return [];
+      },
+      sendNotification: async () => undefined,
+    });
+
+    await service.runScan();
+
+    expect(searchCalls).toBe(0);
+    const dashboard = db.getDashboardState();
+    expect(dashboard.recentSearchDecisions).toHaveLength(0);
+  });
+
+  test('sends the deal-lost notification only once across repeated scans', async () => {
+    const db = new AppDb(':memory:');
+    const lotUrl = 'https://ontario.hibid.com/lot/600/repeated-loss';
+    db.upsertWatch({
+      title: 'Router Table',
+      referencePriceCents: 40000,
+      priceSource: 'manual',
+      sourceUrls: [],
+      hibidUrls: [lotUrl],
+      keywords: ['router', 'table'],
+    });
+
+    const notifications: string[] = [];
+    const service = new ScanService(db, config, {
+      scrapeLotsByKeywords: async () => [],
+      scrapeLotsByDirectUrls: async () => [
+        {
+          lotId: '600',
+          title: 'Router Table',
+          url: lotUrl,
+          currentBidCents: 35000,
+          minutesRemaining: 12,
+          endAtMs: null,
+        },
+      ],
+      sendNotification: async (input) => {
+        notifications.push(input.title);
+      },
+    });
+
+    await service.runScan();
+    await service.runScan();
+
+    expect(notifications.filter((title) => title === 'HiBid deal lost')).toHaveLength(1);
+  });
 });

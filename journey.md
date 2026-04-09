@@ -32,6 +32,7 @@ This file is append-only project memory for the rewrite. It tracks decisions, mi
 | 2026-04-08 | Model backup tracked deals and per-intent bargain-threshold overrides inside the existing SQLite runtime. | The interview expanded the product from “one active target” to “main tracked listing + backup tracked listings + discover,” but a full platform rewrite was still unnecessary. | Preserves the simple runtime while giving the scanner explicit roles, notification policies, search-decision evidence, and override-aware deal evaluation. | Done |
 | 2026-04-08 | Extend tracked-listing behavior to support backups, per-item thresholds, and explicit search decisions. | The interview defined backup tracked listings, threshold overrides, and explainable ranking, but the rewrite still needed those rules reflected in persistence and the dashboard. | Makes the app capable of showing why a main target was chosen, how backup listings behave, and when a specific listing intent uses a stricter or looser bargain rule. | Done |
 | 2026-04-08 | Separate browse-only Discover bargains from tracked listings and expose explicit linked vs overridden promotion. | The interview required Discover to stay manual and browse-only, but the dashboard still mixed tracked lots and discover items until an explicit promotion path existed. | Restores the watchlist vs tracked-listing boundary, keeps Discover honest, and lets users choose whether a promoted bargain remains linked to the watchlist or becomes an override. | Done |
+| 2026-04-09 | Split server/scanner/db support code into smaller boundary files and add a single `verify` quality gate plus CI. | The rewrite behavior was already working, but maintainability and repeatable verification were lagging behind the product scope. | Keeps requirements intact while making route behavior testable without live binds, reducing large-file pressure, and making quality checks one command in local dev and CI. | Done |
 
 ## Mistake log
 
@@ -63,6 +64,10 @@ This file is append-only project memory for the rewrite. It tracks decisions, mi
 - 2026-04-08: completion slice — `./node_modules/.bin/tsc --noEmit` passed after wiring bargain-threshold overrides plus search-decision and notification observability into the dashboard payload/UI.
 - 2026-04-08: discover-promotion slice — `bun test` passed after separating browse-only discover bargains from tracked listings and adding explicit linked vs overridden promotion from Discover.
 - 2026-04-08: discover-promotion slice — `./node_modules/.bin/tsc --noEmit` passed after adding the promote-match API path, discover-only rendering, and watch-card tracked-listing summaries.
+- 2026-04-09: quality-hardening slice — route-level regression tests passed after extracting server HTTP/input/route helpers and preserving partial-update lifecycle fields.
+- 2026-04-09: quality-hardening slice — `bun run verify` passed after extracting scanner policy helpers, DB schema/watch helpers, and adding CI around the consolidated verify command.
+- 2026-04-09: quality-hardening slice — repeated verification passed after splitting DB match/dashboard helpers, adding repeated deal-lost/search-interval skip coverage, and rerunning `bun run verify` with 45 passing tests.
+- 2026-04-09: quality-hardening slice — product resolver cleanup passed after splitting resolver URL/keyword/type helpers, adding fallback keyword coverage, and reducing `src/product-resolver.ts` to a thin orchestration module.
 
 ## Repository rewrite charter
 

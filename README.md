@@ -106,6 +106,12 @@ Open `http://localhost:3000`.
 
 Default bind address is `127.0.0.1`.
 
+Quality gate:
+
+```bash
+bun run verify
+```
+
 ## Environment
 
 Copy `.env.example` to `.env`.
